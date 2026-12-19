@@ -35,8 +35,6 @@ Add as a flake input and enable the service:
 }
 ```
 
-The **Refresh** button in the header re-syncs recipes from `repo` right away.
-
 ## Development
 
 ```sh
@@ -45,7 +43,7 @@ npm install
 npm run dev
 ```
 
-`RECIPES_DIR` (env var, default `./recipes`) controls where recipes are loaded from. Set `RECIPES_REPO` (and optionally `RECIPES_REF`, `SYNC_INTERVAL_MINUTES`) to sync that directory from a git repo. This hard-resets it and deletes untracked files.
+`RECIPES_DIR` (env var, default `./recipes`) controls where recipes are loaded from.
 
 ```sh
 npm run check
