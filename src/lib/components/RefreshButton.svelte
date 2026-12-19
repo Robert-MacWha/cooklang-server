@@ -14,7 +14,7 @@
 			failed = true;
 		} finally {
 			busy = false;
-			// Re-fetch even on failure: a timed-out sync may still have updated the files.
+			// Re-fetch even on failure: a sync that failed partway may still have changed files.
 			refresh.version++;
 		}
 	}

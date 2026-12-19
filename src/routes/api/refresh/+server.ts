@@ -1,11 +1,12 @@
 import { error, json } from '@sveltejs/kit';
-import { syncRecipes, SyncError } from '$lib/server/sync';
+import { syncRecipes } from '$lib/server/sync';
 
 export async function POST() {
 	try {
-		return json({ status: await syncRecipes() });
+		await syncRecipes();
 	} catch (e) {
-		if (e instanceof SyncError) error(502, e.message);
-		throw e;
+		console.error('Recipe sync failed:', e);
+		error(502, 'Recipe sync failed');
 	}
+	return json({ ok: true });
 }

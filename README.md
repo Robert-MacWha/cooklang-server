@@ -23,10 +23,10 @@ Add as a flake input and enable the service:
             openFirewall = true;
 
             # Recipes live in /var/lib/cooklang-server/recipes, hard-reset
-            # from this repo on a timer.
+            # from this repo on startup and every `syncInterval` minutes.
             repo = "https://github.com/<you>/recipes.git";
             ref = "main";
-            syncInterval = "hourly";
+            syncInterval = 60;
           };
         }
       ];
@@ -35,7 +35,7 @@ Add as a flake input and enable the service:
 }
 ```
 
-The **Refresh** button in the header re-syncs recipes from `repo` right away. The app only writes a request file. A systemd path unit picks it up and runs the same sync service as the timer.
+The **Refresh** button in the header re-syncs recipes from `repo` right away.
 
 ## Development
 
@@ -45,7 +45,7 @@ npm install
 npm run dev
 ```
 
-`RECIPES_DIR` (env var, default `./recipes`) controls where recipes are loaded from.
+`RECIPES_DIR` (env var, default `./recipes`) controls where recipes are loaded from. Set `RECIPES_REPO` (and optionally `RECIPES_REF`, `SYNC_INTERVAL_MINUTES`) to sync that directory from a git repo. This hard-resets it and deletes untracked files.
 
 ```sh
 npm run check

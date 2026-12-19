@@ -24,7 +24,7 @@ import type {
 // Not exported by the package's public types, despite being a real runtime shape.
 type GroupedQuantity = Parameters<typeof grouped_quantity_is_empty>[0];
 
-const RECIPES_DIR = resolve(env.RECIPES_DIR || './recipes');
+export const RECIPES_DIR = resolve(env.RECIPES_DIR || './recipes');
 
 /** Resolves a slug to a `.cook` file path, rejecting anything outside RECIPES_DIR. */
 function slugToPath(slug: string): string {
