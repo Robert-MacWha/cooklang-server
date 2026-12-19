@@ -101,7 +101,6 @@ in
         ProtectControlGroups = true;
         ProtectProc = "invisible";
         ProcSubset = "pid";
-        # AF_UNIX is for git's DNS lookups (nscd / systemd-resolved).
         RestrictAddressFamilies = [
           "AF_INET"
           "AF_INET6"
