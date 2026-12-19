@@ -23,10 +23,10 @@ Add as a flake input and enable the service:
             openFirewall = true;
 
             # Recipes live in /var/lib/cooklang-server/recipes, hard-reset
-            # from this repo on a timer.
+            # from this repo on startup and every `syncInterval` minutes.
             repo = "https://github.com/<you>/recipes.git";
             ref = "main";
-            syncInterval = "hourly";
+            syncInterval = 60;
           };
         }
       ];

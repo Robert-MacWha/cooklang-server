@@ -8,7 +8,6 @@ self:
 
 let
   cfg = config.services.cooklang-server;
-  recipesDir = "/var/lib/cooklang-server/recipes";
 in
 {
   options.services.cooklang-server = {
@@ -22,7 +21,7 @@ in
 
     repo = lib.mkOption {
       type = lib.types.str;
-      description = "Git URL of the recipes repository. Recipes are hard-reset to this repo on a timer.";
+      description = "Git URL of the recipes repository. The app hard-resets its recipes to this repo on startup, on an interval and on manual refresh.";
       example = "https://github.com/you/recipes.git";
     };
 
@@ -33,9 +32,9 @@ in
     };
 
     syncInterval = lib.mkOption {
-      type = lib.types.str;
-      default = "hourly";
-      description = "systemd calendar expression for how often to re-sync recipes from the repo.";
+      type = lib.types.ints.unsigned;
+      default = 60;
+      description = "Minutes between automatic re-syncs from the repo. 0 disables them (startup and manual refresh still sync).";
     };
 
     port = lib.mkOption {
@@ -67,14 +66,14 @@ in
     systemd.services.cooklang-server = {
       description = "cooklang-server recipe web app";
       wantedBy = [ "multi-user.target" ];
-      after = [
-        "network.target"
-        "cooklang-server-recipes-sync.service"
-      ];
-      wants = [ "cooklang-server-recipes-sync.service" ];
+      after = [ "network.target" ];
+      path = [ pkgs.git ];
 
       environment = {
-        RECIPES_DIR = recipesDir;
+        RECIPES_DIR = "/var/lib/cooklang-server/recipes";
+        RECIPES_REPO = cfg.repo;
+        RECIPES_REF = cfg.ref;
+        SYNC_INTERVAL_MINUTES = toString cfg.syncInterval;
         PORT = toString cfg.port;
         HOST = cfg.host;
       };
@@ -83,66 +82,12 @@ in
         ExecStart = lib.getExe cfg.package;
         User = "cooklang-server";
         Group = "cooklang-server";
+        StateDirectory = "cooklang-server/recipes";
         Restart = "on-failure";
 
         # Node's JIT needs W+X pages, so MemoryDenyWriteExecute is deliberately not set.
         CapabilityBoundingSet = [ "" ] ++ lib.optional (cfg.port < 1024) "CAP_NET_BIND_SERVICE";
         AmbientCapabilities = lib.optional (cfg.port < 1024) "CAP_NET_BIND_SERVICE";
-        NoNewPrivileges = true;
-        ProtectSystem = "strict";
-        ProtectHome = true;
-        PrivateTmp = true;
-        PrivateDevices = true;
-        ProtectClock = true;
-        ProtectHostname = true;
-        ProtectKernelLogs = true;
-        ProtectKernelModules = true;
-        ProtectKernelTunables = true;
-        ProtectControlGroups = true;
-        ProtectProc = "invisible";
-        ProcSubset = "pid";
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-        ];
-        RestrictNamespaces = true;
-        RestrictRealtime = true;
-        RestrictSUIDSGID = true;
-        LockPersonality = true;
-        RemoveIPC = true;
-        UMask = "0077";
-        SystemCallArchitectures = "native";
-        SystemCallFilter = [
-          "@system-service"
-          "~@privileged"
-          "~@resources"
-        ];
-      };
-    };
-
-    systemd.services.cooklang-server-recipes-sync = {
-      description = "Hard-reset cooklang-server recipes to ${cfg.repo}";
-      path = [ pkgs.git ];
-
-      script = ''
-        set -euo pipefail
-        if [ -d "${recipesDir}/.git" ]; then
-          git -C "${recipesDir}" fetch --depth 1 origin "${cfg.ref}"
-          git -C "${recipesDir}" reset --hard "origin/${cfg.ref}"
-          git -C "${recipesDir}" clean -fdx
-        else
-          find "${recipesDir}" -mindepth 1 -delete
-          git clone --depth 1 --branch "${cfg.ref}" "${cfg.repo}" "${recipesDir}"
-        fi
-      '';
-
-      serviceConfig = {
-        Type = "oneshot";
-        User = "cooklang-server";
-        Group = "cooklang-server";
-        StateDirectory = "cooklang-server/recipes";
-
-        CapabilityBoundingSet = [ "" ];
         NoNewPrivileges = true;
         ProtectSystem = "strict";
         ProtectHome = true;
@@ -173,15 +118,6 @@ in
           "~@privileged"
           "~@resources"
         ];
-      };
-    };
-
-    systemd.timers.cooklang-server-recipes-sync = {
-      description = "Periodic timer for cooklang-server-recipes-sync";
-      wantedBy = [ "timers.target" ];
-      timerConfig = {
-        OnCalendar = cfg.syncInterval;
-        Persistent = true;
       };
     };
 
