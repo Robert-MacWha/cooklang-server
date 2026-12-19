@@ -3,6 +3,7 @@
 	import Frontmatter from '$lib/components/Frontmatter.svelte';
 	import IngredientList from '$lib/components/IngredientList.svelte';
 	import StepList from '$lib/components/StepList.svelte';
+	import { refresh } from '$lib/refresh.svelte';
 	import type { RecipeDetail } from '$lib/types';
 
 	let recipe = $state<RecipeDetail | null>(null);
@@ -12,6 +13,7 @@
 	$effect(() => {
 		const slug = page.params.slug;
 		const currentScale = scale;
+		refresh.version;
 		loadError = null;
 		fetch(`/api/recipes/${slug}?scale=${currentScale}`).then(async (r) => {
 			if (!r.ok) {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import RecipeCard from '$lib/components/RecipeCard.svelte';
+	import { refresh } from '$lib/refresh.svelte';
 	import type { RecipeSummary } from '$lib/types';
 
 	let recipes = $state<RecipeSummary[]>([]);
@@ -7,6 +8,7 @@
 	let selectedTags = $state<Set<string>>(new Set());
 
 	$effect(() => {
+		refresh.version;
 		fetch('/api/recipes')
 			.then((r) => r.json())
 			.then((data) => (recipes = data));

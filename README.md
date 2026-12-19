@@ -35,6 +35,8 @@ Add as a flake input and enable the service:
 }
 ```
 
+The **Refresh** button in the header re-syncs recipes from `repo` right away. The app only writes a request file. A systemd path unit picks it up and runs the same sync service as the timer.
+
 ## Development
 
 ```sh

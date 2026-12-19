@@ -9,6 +9,10 @@ self:
 let
   cfg = config.services.cooklang-server;
   recipesDir = "/var/lib/cooklang-server/recipes";
+  # Shared by the app and the sync service for manual refresh requests.
+  runtimeDir = "/run/cooklang-server";
+  syncRequestFile = "${runtimeDir}/sync-request";
+  syncStatusFile = "${runtimeDir}/sync-status";
 in
 {
   options.services.cooklang-server = {
@@ -77,10 +81,13 @@ in
         RECIPES_DIR = recipesDir;
         PORT = toString cfg.port;
         HOST = cfg.host;
+        SYNC_REQUEST_FILE = syncRequestFile;
+        SYNC_STATUS_FILE = syncStatusFile;
       };
 
       serviceConfig = {
         ExecStart = lib.getExe cfg.package;
+        RuntimeDirectory = "cooklang-server";
         User = "cooklang-server";
         Group = "cooklang-server";
         Restart = "on-failure";
@@ -124,8 +131,12 @@ in
       description = "Hard-reset cooklang-server recipes to ${cfg.repo}";
       path = [ pkgs.git ];
 
+      # Report the outcome for the app's manual refresh. Skipped when the app isn't running.
       script = ''
         set -euo pipefail
+        trap 'rc=$?; if [ -d "${runtimeDir}" ]; then
+          if [ "$rc" -eq 0 ]; then echo ok; else echo error; fi > "${syncStatusFile}"
+        fi' EXIT
         if [ -d "${recipesDir}/.git" ]; then
           git -C "${recipesDir}" fetch --depth 1 origin "${cfg.ref}"
           git -C "${recipesDir}" reset --hard "origin/${cfg.ref}"
@@ -141,6 +152,7 @@ in
         User = "cooklang-server";
         Group = "cooklang-server";
         StateDirectory = "cooklang-server/recipes";
+        ReadWritePaths = [ "-${runtimeDir}" ];
 
         CapabilityBoundingSet = [ "" ];
         NoNewPrivileges = true;
@@ -183,6 +195,13 @@ in
         OnCalendar = cfg.syncInterval;
         Persistent = true;
       };
+    };
+
+    # Lets the app trigger a sync without running git or talking to systemd itself.
+    systemd.paths.cooklang-server-recipes-sync = {
+      description = "Start cooklang-server-recipes-sync on a manual refresh request";
+      wantedBy = [ "paths.target" ];
+      pathConfig.PathModified = syncRequestFile;
     };
 
     networking.firewall.allowedTCPPorts = lib.mkIf cfg.openFirewall [ cfg.port ];
